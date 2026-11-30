@@ -282,6 +282,9 @@ out={
       'nw':S.new.tolist(),'u':[uidx[u] for u in S.user],'e0':start.astype(int).tolist(),'en':sizes.astype(int).tolist(),'sc':S.score.tolist(),'fl':S.fl.astype(int).tolist(),'bt':S.bot.astype(int).tolist()},
  'E':{'dt':ED.tolist(),'p':E_p.tolist(),'z':E_z.tolist(),'f':[[int(i),int(E_f[i])] for i in np.nonzero(E_f)[0]]}
 }
+# player IDs for session recordings: user_id per user index ('' for guests), GA client id per session
+out['uid']=['' if u.startswith('g:') else u for u in users]
+_up=[k.split('|')[0] for k in S.index];out['cid']=list(dict.fromkeys(_up));_ci={c:i for i,c in enumerate(out['cid'])};out['S']['ci']=[_ci[c] for c in _up]
 js=json.dumps(out,ensure_ascii=False,separators=(',',':'))
 open('data/sessions.json','w').write(js)
 import gzip;gzip.open('data/sessions.json.gz','wb',compresslevel=9).write(js.encode('utf-8'))

@@ -1,6 +1,6 @@
 /* session recordings: list + event-replay player */
 'use strict';
-const REC={sort:'rel',sig:'all',page:'all',minDur:0,set:null,setLabel:'',focusEl:null,list:[],pageNo:0,cur:-1};
+const REC={sort:'rel',sig:'all',page:'all',minDur:0,set:null,setLabel:'',focusEl:null,list:[],pageNo:0,cur:-1,q:''};
 const PER=50;
 let USER_SESS=null;
 const PAGE_FILTERS=[
@@ -15,12 +15,17 @@ const PAGE_FILTERS=[
  ['payfail','Оплата: success=false',k=>k===16],
  ['reg','Отправил регистрацию',(k,p,z)=>z&&EL[z][0]==='md_submit']
 ];
+// all sessions of the player (or guest) of session s, over the whole period
+function openUserSessions(s){const u=S_u[s],ss=[];let bot=false;for(let x=0;x<NS;x++)if(S_u[x]===u){ss.push(x);if(S_bt[x])bot=true}
+  F.d0=0;F.d1=LAST;if(bot&&F.bot==='hide')F.bot='all';syncFilterUI();applyFilters();updateCounts();
+  const id=userId(s)||clientId(s);REC.q='';openRecordingsFor({label:(userId(s)?'игрок ':'гость ')+shortId(id),sessions:ss});REC.cur=s;if(location.hash==='#recordings')render()}
 function openRecordingsFor(o){REC.set=new Set(o.sessions);REC.setLabel=o.label;REC.focusEl=o.focusEl??null;REC.sig=o.sig||'all';REC.page='all';REC.pageNo=0;REC.cur=-1;if(location.hash!=='#recordings')location.hash='recordings';else render()}
 function recBuildList(){
   const sig=REC.sig,pf=PAGE_FILTERS.find(x=>x[0]===REC.page)[2],sigBit=sig==='any'?-1:sig==='all'?0:SIGNALS.find(x=>x.id===sig).bit;
-  const out=[];
+  const out=[],q=REC.q.trim().toLowerCase();
   for(const s of ACT){
     if(REC.set&&!REC.set.has(s))continue;
+    if(q&&!userId(s).toLowerCase().includes(q)&&!clientId(s).includes(q))continue;
     if(S_dur[s]<REC.minDur)continue;
     if(sigBit===-1&&S_sc[s]<2)continue;
     if(sigBit>0&&!(S_fl[s]&sigBit))continue;
@@ -48,6 +53,7 @@ function renderRecordings(){
     <div class="rec-list">
       <div class="rec-tools">
         ${REC.set?`<div class="rec-active"><span>Только: <b>${esc(REC.setLabel)}</b></span><button type="button" class="link" id="rec-clear">Сбросить</button></div>`:''}
+        <input type="search" class="rec-q" id="rec-q" placeholder="ID игрока или GA client ID" aria-label="Поиск по ID игрока или GA client ID" autocomplete="off" spellcheck="false">
         <select class="sel" id="rec-sort" aria-label="Сортировка"><option value="rel">Сначала интересные</option><option value="new">Сначала новые</option><option value="old">Сначала старые</option><option value="long">Самые длинные</option><option value="events">Больше событий</option><option value="frus">Сильнее фрустрация</option></select>
         <select class="sel" id="rec-sig" aria-label="Сигнал"><option value="all">Все сессии</option><option value="any">С фрустрацией (2+ из 5)</option>${SIGNALS.map(g=>`<option value="${g.id}">${g.name}</option>`).join('')}</select>
         <select class="sel" id="rec-page" aria-label="Действие в сессии">${PAGE_FILTERS.map(p=>`<option value="${p[0]}">${p[1]}</option>`).join('')}</select>
@@ -58,6 +64,7 @@ function renderRecordings(){
     </div>
     <div class="player" id="player"></div>
   </div>`;
+  $('#rec-q').value=REC.q;let qt=0;$('#rec-q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{REC.q=e.target.value;REC.pageNo=0;recRefresh()},200)};
   $('#rec-sort').value=REC.sort;$('#rec-sig').value=REC.sig;$('#rec-page').value=REC.page;$('#rec-dur').value=REC.minDur;
   $('#rec-sort').onchange=e=>{REC.sort=e.target.value;REC.pageNo=0;recRefresh()};
   $('#rec-sig').onchange=e=>{REC.sig=e.target.value;REC.pageNo=0;recRefresh()};
@@ -76,6 +83,7 @@ function recDrawList(){
     <span class="av" style="background:${S_dv[s]===1?'var(--s2)':S_dv[s]===0?'var(--s1)':'var(--s3)'}">${S_dv[s]===1?'D':S_dv[s]===0?'M':'T'}</span>
     <span class="t1">${sessWhen(s)} · ${esc(coName(S_co[s]))}</span><span class="dur">${clock(S_dur[s])}</span>
     <span class="t2">${c.pv} ${plural(c.pv,'страница','страницы','страниц')} · ${c.cl} ${plural(c.cl,'клик','клика','кликов')} · ${S_au[s]?'игрок':'гость'}${DB.src[S_sr[s]]!=='Нет данных'?' · '+esc(DB.src[S_sr[s]]):''}</span>
+    <span class="rid" title="${esc(userId(s)?'ID игрока: '+userId(s):'GA client ID: '+clientId(s))}">${userId(s)?'ID '+esc(shortId(userId(s))):'client '+esc(shortId(clientId(s)))}</span>
     <span class="rsig">${scoreBars(S_sc[s])}${sigChips(s,2)}</span></button>`}).join(''):`<div class="empty">Нет сессий под эти фильтры.</div>`;
   $('#rec-pager').innerHTML=`<span>${fmt(L.length)} ${plural(L.length,'запись','записи','записей')}</span><span style="display:flex;gap:6px;align-items:center"><button type="button" class="btn ghost sm" id="pg-prev" ${REC.pageNo?'':'disabled'} aria-label="Предыдущая страница">←</button>${REC.pageNo+1} / ${pages}<button type="button" class="btn ghost sm" id="pg-next" ${REC.pageNo<pages-1?'':'disabled'} aria-label="Следующая страница">→</button></span>`;
   $('#pg-prev').onclick=()=>{REC.pageNo--;recDrawList();box.scrollTop=0};$('#pg-next').onclick=()=>{REC.pageNo++;recDrawList();box.scrollTop=0};
@@ -95,6 +103,7 @@ function openPlayer(s){
      <span class="pill acc">${DEVN[S_dv[s]]}${S_os[s]>=0?' · '+esc(DB.os[S_os[s]]):''}</span><span class="pill">${esc(coName(S_co[s]))}${S_lg[s]>=0?' · '+DB.lg[S_lg[s]]:''}</span>
      <span class="pill">${S_au[s]?'Игрок в аккаунте':'Гость'}</span>${DB.src[S_sr[s]]!=='Нет данных'?`<span class="pill">${esc(DB.src[S_sr[s]])}</span>`:''}
      <span class="pill">${clock(S_dur[s])} · ${c.pv} стр. · ${c.cl} кл.</span><span class="pill">сессий у пользователя: ${USER_SESS[S_u[s]]}</span>${sigChips(s,6)}</div>
+   <div class="pl-ids">${userId(s)?`<span class="idf"><small>ID игрока</small><code>${esc(userId(s))}</code><button type="button" class="link" data-copy="${esc(userId(s))}">Копировать</button></span>`:'<span class="idf"><small>ID игрока</small><span class="muted">гость, аккаунта нет</span></span>'}${clientId(s)?`<span class="idf"><small>GA client ID</small><code>${esc(clientId(s))}</code><button type="button" class="link" data-copy="${esc(clientId(s))}">Копировать</button></span>`:''}${USER_SESS[S_u[s]]>1?`<button type="button" class="btn ghost sm" id="pl-user">Все сессии ${userId(s)?'игрока':'этого гостя'} · ${USER_SESS[S_u[s]]}</button>`:''}</div>
    <div class="pl-body">
      <div class="vp-wrap">
        ${mob?`<div class="phone"><div class="vp" id="vp"></div></div>`:`<div class="browser"><div class="chrome"><i></i><i></i><i></i><span id="vp-url"></span></div><div class="vp" id="vp"></div></div>`}
@@ -112,6 +121,8 @@ function openPlayer(s){
        <div class="log" id="log"></div>
      </div>
    </div>`;
+  host.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyText(b.dataset.copy,b));
+  const pu=$('#pl-user');if(pu)pu.onclick=()=>openUserSessions(s);
   $('#pl-speed').value=PL.speed;
   $('#pl-speed').onchange=e=>PL.speed=+e.target.value;$('#pl-skip').onchange=e=>PL.skip=e.target.checked;
   $('#pl-play').onclick=()=>PL.playing?stopPlay():startPlay();

@@ -82,6 +82,11 @@ function runSearch(){
   if(!q){box.hidden=true;$('#q').setAttribute('aria-expanded','false');return}
   if(!QIDX)QIDX=buildIndex();
   const words=q.split(/\s+/);QRES=QIDX.filter(it=>{const s=norm(it.l+' '+it.g);return words.every(w=>s.includes(w))});
+  // player IDs: account user_id or GA client id, opens all sessions of that player
+  if(q.length>=4&&/^[0-9a-f.\-]+$/.test(q)&&DB.uid){const hits=[];
+    DB.uid.forEach((id,u)=>{if(hits.length<6&&id&&id.toLowerCase().includes(q))hits.push({g:'Игроки',l:id,m:'ID игрока',go:()=>{for(let s=0;s<NS;s++)if(S_u[s]===u){openUserSessions(s);break}}})});
+    if(DB.cid&&S_ci)DB.cid.forEach((id,c)=>{if(hits.length<10&&id.includes(q))hits.push({g:'Игроки',l:id,m:'GA client ID',go:()=>{for(let s=0;s<NS;s++)if(S_ci[s]===c){openUserSessions(s);break}}})});
+    QRES=hits.concat(QRES)}
   const groups={};QRES.forEach(it=>(groups[it.g]||(groups[it.g]=[])).push(it));
   QRES=[];let html='';for(const [g,arr] of Object.entries(groups)){html+=`<h5>${g}</h5>`;arr.slice(0,6).forEach(it=>{html+=`<button type="button" role="option" data-i="${QRES.length}"><span>${esc(it.l)}</span><small>${esc(it.m)}</small></button>`;QRES.push(it)})}
   box.innerHTML=html||'<div class="none">Ничего не найдено</div>';QSEL=0;markSel();box.hidden=false;$('#q').setAttribute('aria-expanded','true');
@@ -96,6 +101,7 @@ function openMethod(){
    <dt>Данные</dt><dd>26–28.10, 2–4.11, 6–9.11, 11–15.11 и 20–23.11.2026 (9.11 — до 17:00 UTC, 15.11 — до 19:57 UTC, 23.11 — до 14:27 UTC). 29.10–1.11, 5.11, 10.11 и 16–19.11 в выгрузках нет. Только домен slottica.com, все языки, бренд Slottica: ${fmt(NS)} сессий, ${fmt(NE)} событий.</dd>
    <dt>Сессия и пользователь</dt><dd>Сессия — user_pseudo_id + session_id. «Игрок в аккаунте» — если user_id есть хотя бы у одного события сессии, «гость» — если нет ни у одного.</dd>
    <dt>Подозрительный трафик</dt><dd>По умолчанию скрыт. Признак бота — пользователь-гость на десктопе с 5+ сессиями, который видит только главную и не делает ничего, кроме отправки формы регистрации. В 20–23.11 это 828 сессий от 34 пользователей — 7,5% трафика выгрузки (Кипр, Германия, Украина, Великобритания; Windows, английский язык, равномерно круглые сутки) — похоже на автоматическую проверку регистрации или спам-регистрации. Показать их можно фильтром «Весь трафик» или «Только боты».</dd>
+   <dt>ID игроков</dt><dd>В записях сессий показаны ID игрока (user_id аккаунта) и GA client ID (user_pseudo_id устройства). У гостя есть только client ID. По любому из них можно найти записи — в поиске над списком записей или в общем поиске сверху; «Все сессии игрока» показывает его сессии за весь период.</dd>
    <dt>Клики</dt><dd>Все события взаимодействия (game_item_click, navigation_click, banner_click и др.), кроме page_view, cashbox_deposit и возвратов с оплаты. Одинаковые события чаще, чем раз в 0,1 с, считаются дублем трекинга и убраны.</dd>
    <dt>Оплата</dt><dd>Возврат с оплаты — page_view с параметром success=true/false, пришедший с платёжного шлюза (по page_referrer, а в 6–9.11 — по traffic_source_event).</dd>
    <dt>Сигналы фрустрации</dt><dd>Rage — 3+ одинаковых клика за ≤5 с; повтор — 2 клика с паузой ≤2,5 с; U-turn — A → B → A, на B ≤7 с; быстрый выход из игры — страница игры ≤10 с; страница ошибки — /error/*; отказ от регистрации — закрытие формы или окна прерывания; поиск без выбора — search_close; быстрый уход — одна страница, ни одного клика, меньше 10 с. Оценка 1–5 — взвешенная сумма сигналов сессии.</dd>

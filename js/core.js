@@ -14,7 +14,7 @@ function plural(n,a,b,c){n=Math.abs(n)%100;const n1=n%10;if(n>10&&n<20)return c;
 
 /* ---------- data ---------- */
 let DB=null, NS=0, NE=0;
-let S_d,S_t,S_dur,S_dv,S_au,S_co,S_sr,S_lg,S_os,S_u,S_e0,S_en,S_sc,S_fl,S_bt;
+let S_d,S_t,S_dur,S_dv,S_au,S_co,S_sr,S_lg,S_os,S_u,S_e0,S_en,S_sc,S_fl,S_bt,S_ci;
 let E_t,E_p,E_z,E_k,E_f,E_s;
 let EL=[],PG=[],DAYS=[],DAYL=[],EV=[],LAST=0,DAYGAP=[],PARTIAL=new Set();
 const K={PV:0,GAME:1,NAV:2,CASH:3,BANNER:4,PROMO:5,PROV:6,TOUR:7,MORE:8,TITLE:9,PERIOD:10,FILT:11,SEARCH:12,MODAL:13,MCLOSE:14,PAYOK:15,PAYFAIL:16,OTHER:17};
@@ -56,7 +56,7 @@ async function loadData(){
   const S=DB.S,E=DB.E;NS=S.d.length;NE=E.p.length;
   S_d=Int8Array.from(S.d);S_t=Int32Array.from(S.t);S_dur=Int32Array.from(S.dur);S_dv=Int8Array.from(S.dv);S_au=Int8Array.from(S.au);
   S_co=Int16Array.from(S.co);S_sr=Int8Array.from(S.sr);S_lg=Int16Array.from(S.lg);S_os=Int16Array.from(S.os);S_u=Int32Array.from(S.u);
-  S_e0=Int32Array.from(S.e0);S_en=Int32Array.from(S.en);S_sc=Int8Array.from(S.sc);S_fl=Int32Array.from(S.fl);S_bt=S.bt?Int8Array.from(S.bt):new Int8Array(NS);
+  S_e0=Int32Array.from(S.e0);S_en=Int32Array.from(S.en);S_sc=Int8Array.from(S.sc);S_fl=Int32Array.from(S.fl);S_bt=S.bt?Int8Array.from(S.bt):new Int8Array(NS);S_ci=S.ci?Int32Array.from(S.ci):null;
   EL=DB.el;PG=DB.pages;DAYS=DB.meta.days;EV=DB.ev;
   EL.forEach((e,i)=>{if(i)ELIDX[e[0]]=i});
   E_p=Int32Array.from(E.p);E_z=Int16Array.from(E.z);E_k=new Int8Array(NE);E_t=new Int32Array(NE);E_f=new Int16Array(NE);E_s=new Int32Array(NE);
@@ -112,6 +112,13 @@ function sessWhen(s){const d=sessStart(s);return d.getUTCDate()+' '+MONTH[d.getU
 const DEVN=['Mobile','Desktop','Tablet'];
 function coName(i){return i<0?'Не определена':(CO_RU[DB.co[i]]||DB.co[i])}
 const CO_RU={Chile:'Чили',Ukraine:'Украина',Argentina:'Аргентина',Indonesia:'Индонезия',India:'Индия',Hungary:'Венгрия',Peru:'Перу',Uruguay:'Уругвай',Finland:'Финляндия','Türkiye':'Турция',Australia:'Австралия','United Kingdom':'Великобритания',Russia:'Россия',Norway:'Норвегия',Luxembourg:'Люксембург',Poland:'Польша',Germany:'Германия',Spain:'Испания','United States':'США',Kazakhstan:'Казахстан',Brazil:'Бразилия',Mexico:'Мексика',Colombia:'Колумбия',Bolivia:'Боливия',Ecuador:'Эквадор',Paraguay:'Парагвай',Venezuela:'Венесуэла',France:'Франция',Italy:'Италия',Canada:'Канада',Netherlands:'Нидерланды',Romania:'Румыния',Armenia:'Армения',Azerbaijan:'Азербайджан',Bangladesh:'Бангладеш',Portugal:'Португалия',Belarus:'Беларусь'};
+// player IDs: user_id of the account ('' for guests) and GA client id (user_pseudo_id) of the session
+function userId(s){return DB.uid?DB.uid[S_u[s]]||'':''}
+function clientId(s){return S_ci&&DB.cid?DB.cid[S_ci[s]]||'':''}
+function shortId(x){return x.length>13?x.slice(0,8)+'…'+x.slice(-4):x}
+function copyText(t,btn){const done=()=>{if(btn){const o=btn.textContent;btn.textContent='Скопировано';btn.classList.add('ok');setTimeout(()=>{btn.textContent=o;btn.classList.remove('ok')},1400)}};
+  const fb=()=>{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}ta.remove();done()};
+  try{navigator.clipboard.writeText(t).then(done,fb)}catch(e){fb()}}
 function elLabel(z){return z?EL[z][1]:''}
 function pageLabel(p){return PG[p][1]}
 function pageIsGame(p){const c=P_cat[p];return c===3||c===4}
