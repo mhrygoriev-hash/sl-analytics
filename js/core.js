@@ -67,7 +67,7 @@ async function loadData(){
   DAYL=DAYS.map(d=>{const [y,m,dd]=d.split('-');return +dd+' '+MONTH[+m-1]});
   LAST=DAYS.length-1;F.d1=LAST;
   const dms=DAYS.map(d=>Date.parse(d+'T00:00:00Z'));DAYGAP=dms.map((t,i)=>i>0&&t-dms[i-1]>86400000);
-  PARTIAL=new Set(['2026-10-28','2026-11-04','2026-11-09','2026-11-15','2026-11-23'].map(d=>DAYS.indexOf(d)).filter(i=>i>=0));
+  PARTIAL=new Set(['2026-10-28','2026-11-04','2026-11-09','2026-11-15','2026-11-23','2026-11-30'].map(d=>DAYS.indexOf(d)).filter(i=>i>=0));
   // pages
   P_cat=Int8Array.from(PG.map(p=>p[2]));
   P_hm=PG.map(p=>p[0]==='/'?'home':(p[0]==='/games/all'||p[0].startsWith('/games/all/'))?'cat':p[0]==='/promo'?'promo':'');

@@ -148,7 +148,7 @@ s['k']=s.event.map(etype)
 s['prevurl']=s.groupby('key').url.shift().fillna('')
 PAY=r'peaky|checkout|somosmach|transbank|paidpays|marvelpay|paycart|commercepay|khipu|payin|cashier|webpay'
 # 11–15.11: session_source is session-scoped, so only page_referrer marks a return from the gateway
-SESS_SRC={'stat_clicks_pages_11.11_slottica.xlsx','stat_clicks_page_23.11_allbrands.xlsx'}
+SESS_SRC={'stat_clicks_pages_11.11_slottica.xlsx','stat_clicks_page_23.11_allbrands.xlsx','stat_clicks_pages_30.11.xlsx'}
 payret=(s.event=='page_view')&(s.succ!='')&(s.referrer.str.contains(PAY)|((~s.file.isin(SESS_SRC))&s.tsrc.str.contains(PAY)))
 pr=s[payret].copy();pr['k']=np.where(pr.succ=='true',EV.index('pay_ok'),EV.index('pay_fail'));pr['t']=pr.t-0.001;pr['event']=np.where(pr.succ=='true','pay_ok','pay_fail');pr['elk']=pr.event
 ELD['pay_ok']=('pay_ok','Возврат с платёжки · success=true','Оплата','');ELD['pay_fail']=('pay_fail','Возврат с платёжки · success=false','Оплата','')
@@ -272,7 +272,7 @@ ED=E_t.copy();ED[1:]=E_t[1:]-E_t[:-1];ED[start]=E_t[start]
 assert (ED>=0).all()
 def ix(lst,v,fallback):return lst.index(v) if v in lst else fallback
 out={
- 'meta':{'days':DAYS,'base':'2026-10-26T00:00:00+02:00','dups':DUPS,'generated':'2026-11-24','scope':'slottica.com, все языки, бренд Slottica'},
+ 'meta':{'days':DAYS,'base':'2026-10-26T00:00:00+02:00','dups':DUPS,'generated':'2026-12-02','scope':'slottica.com, все языки, бренд Slottica'},
  'ev':EV,
  'pages':[[p,plabel(p),pcat(p)] for p in pages],
  'el':[['','','','',0]]+[list(ELD[k])+[int(ETY[k])] for k in ELK],
